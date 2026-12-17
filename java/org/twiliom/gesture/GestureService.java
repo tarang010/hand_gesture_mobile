@@ -32,7 +32,7 @@ public class GestureService extends LifecycleService {
 
     private String candidate = "", pose = "";
     private int frames, pinches;
-    private long since, lastPinch;
+    private long since;
     private float anchor = -1, aspect = 1;
     private boolean fired;
 
@@ -124,15 +124,12 @@ public class GestureService extends LifecycleService {
         candidate = raw;
         if (frames >= 3 && !raw.equals(pose)) {
             pose = raw; since = now; fired = false; anchor = -1;
-            if (pose.equals("pinch")) { pinches++; lastPinch = now; }
+            if (pose.equals("pinch")) pinches++;
         }
         boolean locked = getSystemService(KeyguardManager.class).isKeyguardLocked()
                 || !getSystemService(PowerManager.class).isInteractive();
-        if (pinches > 0 && !pose.equals("pinch") && (pinches >= 2 || now - lastPinch > 1200)) {
-            if (pinches == 1 && !locked) getSystemService(DevicePolicyManager.class).lockNow();
-            else if (pinches >= 2 && locked)
-                startActivity(new Intent(this, UnlockActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if (pinches > 0 && !pose.equals("pinch")) {
+            if (!locked) getSystemService(DevicePolicyManager.class).lockNow();
             pinches = 0;
         }
         if (p == null || locked || !pose.equals(raw)) return;

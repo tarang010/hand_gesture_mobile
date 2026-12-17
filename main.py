@@ -1,7 +1,11 @@
+import traceback
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.lang import Builder
-from jnius import autoclass
+from kivy.uix.label import Label
+from kivy.uix.popup import Popup
+from jnius import autoclass, cast
 from android import mActivity
 from android.permissions import request_permissions, check_permission
 
@@ -11,6 +15,7 @@ SettingsSystem = autoclass('android.provider.Settings$System')
 Uri = autoclass('android.net.Uri')
 Context = autoclass('android.content.Context')
 Component = autoclass('android.content.ComponentName')
+Log = autoclass('android.util.Log')
 PKG = 'org.twiliom.gesture'
 
 KV = """
@@ -55,7 +60,7 @@ FloatLayout:
         Label:
             id: status
         Label:
-            text: '1 finger up/down: volume\\n2 fingers up/down: brightness\\n5 fingers: play or pause\\nPinch once: lock\\nPinch twice: enter password to unlock'
+            text: '1 finger up/down: volume\\n2 fingers up/down: brightness\\n5 fingers: play or pause\\nPinch: lock screen'
             line_height: 1.4
         Button:
             text: 'Start tracking'
@@ -87,6 +92,17 @@ class GestureApp(App):
         mActivity.startActivity(Intent(action, Uri.parse('package:' + PKG)))
 
     def start_tracking(self):
+        # Any failure here is shown instead of crashing the app.
+        try:
+            self._start_tracking()
+        except Exception:
+            report = traceback.format_exc()
+            Log.e('Twiliom', report)
+            Popup(title='Could not start tracking',
+                  content=Label(text=report),
+                  size_hint=(0.95, 0.95)).open()
+
+    def _start_tracking(self):
         # asks for one missing permission per tap
         if not check_permission('android.permission.CAMERA'):
             return request_permissions(['android.permission.CAMERA',
@@ -99,7 +115,8 @@ class GestureApp(App):
         policy = mActivity.getSystemService(Context.DEVICE_POLICY_SERVICE)
         if not policy.isAdminActive(admin):
             intent = Intent('android.app.action.ADD_DEVICE_ADMIN')
-            intent.putExtra('android.app.extra.DEVICE_ADMIN', admin)
+            intent.putExtra('android.app.extra.DEVICE_ADMIN',
+                            cast('android.os.Parcelable', admin))
             return mActivity.startActivity(intent)
         mActivity.startForegroundService(service_intent())
 

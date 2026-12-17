@@ -7,9 +7,6 @@ MODEL = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
 PARTS = """
 <service android:name="org.twiliom.gesture.GestureService" android:exported="false"
     android:process=":tracker" android:foregroundServiceType="camera" />
-<activity android:name="org.twiliom.gesture.UnlockActivity" android:exported="false"
-    android:excludeFromRecents="true" android:taskAffinity=""
-    android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 <receiver android:name="org.twiliom.gesture.AdminReceiver" android:exported="true"
     android:permission="android.permission.BIND_DEVICE_ADMIN">
     <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />

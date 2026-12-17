@@ -10,7 +10,7 @@ Tap Start tracking repeatedly, allowing each request: camera, modify system
 settings, display over other apps, device admin. Then tracking starts.
 
 ## Notes
-- Unlock uses your phone's own PIN or password. Android does not let apps replace it.
+- Pinch locks the screen. Unlock with your phone's own PIN or password.
 - Set battery use to Unrestricted, or some phones will stop tracking.
 - Tracking does not restart after a reboot.
 - The camera runs constantly, so battery drain is high.
