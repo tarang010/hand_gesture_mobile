@@ -71,7 +71,7 @@ FloatLayout:
 """
 
 def service_intent():
-    return Intent().setClassName(mActivity, PKG + '.GestureService')
+    return Intent().setClassName(PKG, PKG + '.GestureService')
 
 class GestureApp(App):
     def build(self):
@@ -111,7 +111,7 @@ class GestureApp(App):
             return self.open_settings(Settings.ACTION_MANAGE_WRITE_SETTINGS)
         if not Settings.canDrawOverlays(mActivity):
             return self.open_settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-        admin = Component(mActivity, PKG + '.AdminReceiver')
+        admin = Component(PKG, PKG + '.AdminReceiver')
         policy = mActivity.getSystemService(Context.DEVICE_POLICY_SERVICE)
         if not policy.isAdminActive(admin):
             intent = Intent('android.app.action.ADD_DEVICE_ADMIN')
