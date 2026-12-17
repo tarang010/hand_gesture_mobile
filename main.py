@@ -5,18 +5,19 @@ from kivy.clock import Clock
 from kivy.lang import Builder
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
-from jnius import autoclass, cast
+from jnius import autoclass
 from android import mActivity
 from android.permissions import request_permissions, check_permission
 
 Intent = autoclass('android.content.Intent')
 Settings = autoclass('android.provider.Settings')
 SettingsSystem = autoclass('android.provider.Settings$System')
+SettingsSecure = autoclass('android.provider.Settings$Secure')
 Uri = autoclass('android.net.Uri')
 Context = autoclass('android.content.Context')
-Component = autoclass('android.content.ComponentName')
 Log = autoclass('android.util.Log')
 PKG = 'org.twiliom.gesture'
+ACCESSIBILITY_SERVICE = PKG + '.GestureAccessibilityService'
 
 KV = """
 #:set GOLD (.83, .69, .22, 1)
@@ -38,7 +39,7 @@ FloatLayout:
         Rectangle:
             size: self.size
     Label:
-        text: 'Twiliom Product'
+        text: 'Tarang'
         font_size: '42sp'
         bold: True
         color: .83,.69,.22,.10
@@ -60,7 +61,7 @@ FloatLayout:
         Label:
             id: status
         Label:
-            text: '1 finger up/down: volume\\n2 fingers up/down: brightness\\n5 fingers: play or pause\\nPinch: lock screen'
+            text: '1 finger up/down: scroll\\n2 fingers up/down: brightness\\n3 fingers up/down: volume\\nOpen hand: play or pause\\nPinch (thumb + index): lock\\nThumbs up: screenshot'
             line_height: 1.4
         Button:
             text: 'Start tracking'
@@ -91,6 +92,14 @@ class GestureApp(App):
     def open_settings(self, action):
         mActivity.startActivity(Intent(action, Uri.parse('package:' + PKG)))
 
+    def accessibility_enabled(self):
+        try:
+            enabled = SettingsSecure.getString(mActivity.getContentResolver(),
+                                               'enabled_accessibility_services') or ''
+        except Exception:
+            enabled = ''
+        return PKG in enabled and 'GestureAccessibilityService' in enabled
+
     def start_tracking(self):
         # Any failure here is shown instead of crashing the app.
         try:
@@ -109,15 +118,10 @@ class GestureApp(App):
                                         'android.permission.POST_NOTIFICATIONS'])
         if not SettingsSystem.canWrite(mActivity):
             return self.open_settings(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-        if not Settings.canDrawOverlays(mActivity):
-            return self.open_settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-        admin = Component(PKG, PKG + '.AdminReceiver')
-        policy = mActivity.getSystemService(Context.DEVICE_POLICY_SERVICE)
-        if not policy.isAdminActive(admin):
-            intent = Intent('android.app.action.ADD_DEVICE_ADMIN')
-            intent.putExtra('android.app.extra.DEVICE_ADMIN',
-                            cast('android.os.Parcelable', admin))
-            return mActivity.startActivity(intent)
+        if not self.accessibility_enabled():
+            # Scroll, screenshot and lock need the accessibility service enabled.
+            return mActivity.startActivity(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         mActivity.startForegroundService(service_intent())
 
     def stop_tracking(self):

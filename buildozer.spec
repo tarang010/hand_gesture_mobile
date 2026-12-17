@@ -1,14 +1,15 @@
 [app]
-title = Twiliom Gesture
+title = Tarang
 package.name = gesture
 package.domain = org.twiliom
 source.dir = .
-source.include_exts = py
+source.include_exts = py,png,jpg
 source.exclude_patterns = hook.py
 version = 1.0
 requirements = python3,kivy==2.3.0,pyjnius,android
 orientation = portrait
-android.permissions = CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_CAMERA,WAKE_LOCK,POST_NOTIFICATIONS,SYSTEM_ALERT_WINDOW,WRITE_SETTINGS,MODIFY_AUDIO_SETTINGS
+icon.filename = %(source.dir)s/data/logo.png
+android.permissions = CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_CAMERA,WAKE_LOCK,POST_NOTIFICATIONS,WRITE_SETTINGS,MODIFY_AUDIO_SETTINGS
 android.api = 34
 android.minapi = 28
 android.archs = arm64-v8a

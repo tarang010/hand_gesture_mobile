@@ -19,5 +19,5 @@ jobs:
       - run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
         with:
-          name: TwiliomGesture-apk
+          name: Tarang-android-apk
           path: bin/*.apk
