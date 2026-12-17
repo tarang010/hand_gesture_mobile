@@ -7,6 +7,7 @@ from android.permissions import request_permissions, check_permission
 
 Intent = autoclass('android.content.Intent')
 Settings = autoclass('android.provider.Settings')
+SettingsSystem = autoclass('android.provider.Settings$System')
 Uri = autoclass('android.net.Uri')
 Context = autoclass('android.content.Context')
 Component = autoclass('android.content.ComponentName')
@@ -90,7 +91,7 @@ class GestureApp(App):
         if not check_permission('android.permission.CAMERA'):
             return request_permissions(['android.permission.CAMERA',
                                         'android.permission.POST_NOTIFICATIONS'])
-        if not Settings.System.canWrite(mActivity):
+        if not SettingsSystem.canWrite(mActivity):
             return self.open_settings(Settings.ACTION_MANAGE_WRITE_SETTINGS)
         if not Settings.canDrawOverlays(mActivity):
             return self.open_settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
