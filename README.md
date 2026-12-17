@@ -4,12 +4,22 @@ Control your phone with one-hand gestures in front of the camera.
 
 | Gesture | Action |
 | --- | --- |
-| 1 finger (index), move up/down | scroll |
-| 2 fingers, move up/down | brightness |
-| 3 fingers, move up/down | volume |
+| 1 finger (index) | scroll |
+| 2 fingers | brightness |
+| 3 fingers | volume |
 | open hand (5 fingers) | play / pause |
-| pinch (thumb + index) | lock screen |
+| pinch thumb+index, hold ~1s | lock screen |
 | thumbs up | screenshot (Android 11+) |
+
+**Scroll / brightness / volume work like a joystick.** When the pose is
+recognised, the current fingertip height becomes the neutral point. Raise the
+hand above it to go up, lower it to go down, hold it still to stop. Moving the
+hand back to neutral does not reverse the action.
+
+**Lock is deliberate.** Pinch your thumb and index tips together while keeping
+your other fingers open (an "OK" sign) and hold it for about a second. Keeping
+the other fingers open is what stops a half-closed hand from locking the screen,
+and there is a few-second cooldown so it cannot re-lock immediately.
 
 ## App icon
 `data/logo.png` is the app icon. The committed file is a plain placeholder.

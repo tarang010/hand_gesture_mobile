@@ -61,7 +61,7 @@ FloatLayout:
         Label:
             id: status
         Label:
-            text: '1 finger up/down: scroll\\n2 fingers up/down: brightness\\n3 fingers up/down: volume\\nOpen hand: play or pause\\nPinch (thumb + index): lock\\nThumbs up: screenshot'
+            text: '1 finger: raise/lower to scroll\\n2 fingers: raise/lower for brightness\\n3 fingers: raise/lower for volume\\nOpen hand: play or pause\\nOK sign (hold ~1s): lock\\nThumbs up: screenshot'
             line_height: 1.4
         Button:
             text: 'Start tracking'

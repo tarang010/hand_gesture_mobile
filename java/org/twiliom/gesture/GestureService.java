@@ -36,7 +36,7 @@ public class GestureService extends LifecycleService {
 
     private String candidate = "", pose = "";
     private int frames;
-    private long since, lastScroll;
+    private long since, lastAct, lastLock, lastShot, lastMedia;
     private float anchor = -1, aspect = 1;
     private boolean fired;
 
@@ -95,7 +95,7 @@ public class GestureService extends LifecycleService {
                             .setModelAssetBuffer(model).setDelegate(delegate).build())
                     .setRunningMode(RunningMode.VIDEO)
                     .setNumHands(1)
-                    .setMinHandDetectionConfidence(0.6f)
+                    .setMinHandDetectionConfidence(0.7f)
                     .setMinHandPresenceConfidence(0.6f)
                     .setMinTrackingConfidence(0.6f)
                     .build());
@@ -139,17 +139,23 @@ public class GestureService extends LifecycleService {
     private String classify(List<NormalizedLandmark> p) {
         if (p == null) return "";
         boolean[] up = new boolean[4]; // index, middle, ring, pinky extended
-        for (int i = 0; i < 4; i++) up[i] = dist(p, 8 + 4 * i, 0) > dist(p, 6 + 4 * i, 0) * 1.15;
+        for (int i = 0; i < 4; i++) up[i] = dist(p, 8 + 4 * i, 0) > dist(p, 6 + 4 * i, 0) * 1.25;
         int count = 0;
         for (boolean b : up) if (b) count++;
         double palm = dist(p, 0, 9);
-        boolean thumbOut = dist(p, 4, 17) > dist(p, 3, 17) * 1.1;
-        if (count == 4 && thumbOut) return "five";                                  // open hand
-        if (count == 0 && thumbOut && p.get(4).y() < p.get(0).y() - 0.15f) return "thumb"; // thumbs up
-        if (count <= 1 && dist(p, 4, 8) < palm * 0.4 && dist(p, 8, 0) > palm * 1.0) return "pinch";
-        if (count == 1 && up[0]) return "scroll";                                   // index only
-        if (count == 2 && up[0] && up[1]) return "bright";                          // index + middle
-        if (count == 3 && up[0] && up[1] && up[2]) return "vol";                    // + ring
+        boolean thumbOut = dist(p, 4, 17) > dist(p, 3, 17) * 1.2;
+
+        // Open hand -> play / pause.
+        if (count == 4 && thumbOut) return "five";
+        // Thumbs up -> screenshot. Only the thumb, pointing clearly upward.
+        if (count == 0 && thumbOut && p.get(4).y() < p.get(0).y() - 0.20f) return "thumb";
+        // Pinch -> lock. Thumb tip touches the index tip while the middle finger
+        // stays extended, so a fist or a half-closed palm is not mistaken for it.
+        if (up[1] && dist(p, 4, 8) < palm * 0.3) return "pinch";
+        // Pointing poses.
+        if (count == 1 && up[0]) return "scroll";                 // index only
+        if (count == 2 && up[0] && up[1]) return "bright";        // index + middle
+        if (count == 3 && up[0] && up[1] && up[2]) return "vol";  // + ring
         return "";
     }
 
@@ -165,42 +171,44 @@ public class GestureService extends LifecycleService {
                 || !getSystemService(PowerManager.class).isInteractive();
         GestureAccessibilityService act = GestureAccessibilityService.instance;
 
-        // One-shot gestures: fire once per pose.
+        // One-shot gestures: the pose must be held briefly, fires once, then is
+        // blocked by a cooldown so it cannot re-trigger on jitter or re-entry.
         if (!fired && !locked) {
-            if (pose.equals("pinch")) {
+            if (pose.equals("pinch") && now - since > 700 && now - lastLock > 4000) {
                 if (act != null) act.lockScreen();
-                fired = true;
-            } else if (pose.equals("thumb")) {
+                fired = true; lastLock = now;
+            } else if (pose.equals("thumb") && now - since > 500 && now - lastShot > 3000) {
                 if (act != null) act.screenshot();
-                fired = true;
-            } else if (pose.equals("five") && now - since > 250) {
+                fired = true; lastShot = now;
+            } else if (pose.equals("five") && now - since > 300 && now - lastMedia > 1000) {
                 AudioManager audio = getSystemService(AudioManager.class);
                 for (int a : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP})
                     audio.dispatchMediaKeyEvent(new KeyEvent(a, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-                fired = true;
+                fired = true; lastMedia = now;
             }
         }
 
         if (p == null || locked || !pose.equals(raw)) return;
 
-        // Continuous gestures: react to vertical motion of the index fingertip.
+        // Continuous gestures work like a joystick: the index fingertip height
+        // where the pose started is the neutral point. Raise it above neutral to
+        // go up, lower it to go down, keep it in the dead zone to stop. The
+        // neutral stays fixed, so moving the hand back does not flip direction.
         if (pose.equals("vol") || pose.equals("bright") || pose.equals("scroll")) {
             float y = p.get(8).y();
-            if (anchor < 0) { anchor = y; return; }
-            float step = pose.equals("scroll") ? 0.08f : 0.06f;
-            if (Math.abs(anchor - y) >= step) {
-                boolean up = y < anchor;
+            if (anchor < 0) { anchor = y; return; } // capture neutral
+            float off = anchor - y;                 // positive = finger raised
+            int interval = pose.equals("scroll") ? 250 : 200;
+            if (Math.abs(off) > 0.08f && now - lastAct > interval) {
+                boolean up = off > 0;
                 if (pose.equals("vol"))
                     getSystemService(AudioManager.class).adjustStreamVolume(
                             AudioManager.STREAM_MUSIC,
                             up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
                             AudioManager.FLAG_SHOW_UI);
-                else if (pose.equals("bright")) brightness(up ? 20 : -20);
-                else if (now - lastScroll > 150) {
-                    if (act != null) act.scroll(up);
-                    lastScroll = now;
-                }
-                anchor = y;
+                else if (pose.equals("bright")) brightness(up ? 15 : -15);
+                else if (act != null) act.scroll(up);
+                lastAct = now;
             }
         }
     }
